@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoadBoard Sentinel</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f6f5f1; color: #1c2733; font-size: 14px; }
+  header { background: #0b1f3a; color: #fff; padding: 14px 16px; border-bottom: 4px solid #d4a72c; }
+  header h1 { margin: 0; font-size: 17px; letter-spacing: .02em; }
+  header p { margin: 4px 0 0; font-size: 12px; color: #c9d4e4; }
+  main { padding: 12px 14px 20px; }
+  fieldset { border: 1px solid #d8d5cc; border-radius: 10px; background: #fff; margin: 0 0 12px; padding: 10px 12px 12px; }
+  legend { font-weight: 700; color: #0b1f3a; padding: 0 4px; }
+  .hint { font-weight: 400; font-size: 11px; color: #68707c; }
+  label { display: block; font-size: 12px; font-weight: 600; margin: 8px 0 3px; color: #33404f; }
+  input, select { width: 100%; padding: 7px 8px; border: 1px solid #c9c6bc; border-radius: 7px; font: inherit; font-size: 13px; background: #fff; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { font: inherit; font-weight: 700; cursor: pointer; border-radius: 8px; border: 1px solid #0b1f3a; padding: 9px 12px; }
+  .gold { background: #d4a72c; border-color: #a8831d; color: #0b1f3a; width: 100%; }
+  .alt { background: #fff; color: #0b1f3a; }
+  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .links a { text-align: center; text-decoration: none; font-weight: 700; font-size: 13px; padding: 8px 6px; border: 1px solid #0b1f3a; border-radius: 8px; color: #0b1f3a; background: #fff; }
+  #prefill-note { display: none; background: #fdf6e0; border: 1px solid #d4a72c; border-radius: 8px; padding: 8px 10px; font-size: 12px; margin-bottom: 12px; }
+  #result { display: none; margin-top: 12px; }
+  .banner { border-radius: 10px; padding: 10px 12px; color: #fff; font-weight: 700; }
+  .banner small { display: block; font-weight: 400; margin-top: 2px; }
+  .banner.RED { background: #b42318; }
+  .banner.AMBER { background: #b54708; }
+  .banner.GREEN { background: #067647; }
+  ul.findings { list-style: none; margin: 10px 0 0; padding: 0; }
+  ul.findings li { background: #fff; border: 1px solid #e2e0d8; border-left: 5px solid #b54708; border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; font-size: 13px; }
+  ul.findings li.fail { border-left-color: #b42318; }
+  ul.findings li .sev { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #68707c; display: block; }
+  .clean { background: #e7f6ee; border: 1px solid #067647; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 10px; }
+  #download { width: 100%; margin-top: 10px; }
+  footer { padding: 0 14px 14px; font-size: 11px; color: #68707c; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LoadBoard Sentinel</h1>
+  <p>Local-first carrier vetting. Nothing you type leaves this machine.</p>
+</header>
+<main>
+  <div id="prefill-note"></div>
+
+  <fieldset>
+    <legend>Carrier claim <span class="hint">what the posting or email says</span></legend>
+    <div id="claimed-fields"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>FMCSA record <span class="hint">copy from SAFER or L&amp;I</span></legend>
+    <div id="record-fields"></div>
+  </fieldset>
+
+  <button class="gold" id="vet" type="button">Vet this carrier</button>
+
+  <div class="links">
+    <a href="https://safer.fmcsa.dot.gov/companysnap.aspx" target="_blank" rel="noopener">Open SAFER snapshot</a>
+    <a href="https://li-public.fmcsa.dot.gov/LIVIEW/pkg_menu.prc_menu" target="_blank" rel="noopener">Open L&amp;I</a>
+  </div>
+
+  <div id="result">
+    <div class="banner" id="banner"></div>
+    <ul class="findings" id="findings"></ul>
+    <div class="clean" id="clean-note" style="display:none">No findings. Every checked field lines up.</div>
+    <button class="alt" id="download" type="button">Download evidence CSV</button>
+  </div>
+</main>
+<footer>LoadBoard Sentinel by AamirTechs. Verdicts are a checklist aid, not a guarantee. Always confirm by phone using the number on the FMCSA record before booking.</footer>
+<script src="rules.js"></script>
+<script src="sidepanel.js"></script>
+</body>
+</html>

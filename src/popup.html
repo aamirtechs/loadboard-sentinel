@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LoadBoard Sentinel</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 300px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fff; color: #1c2733; font-size: 13px; }
+  header { background: #0b1f3a; color: #fff; padding: 12px 14px; border-bottom: 4px solid #d4a72c; }
+  header h1 { margin: 0; font-size: 15px; }
+  main { padding: 12px 14px 14px; }
+  p { margin: 0 0 10px; line-height: 1.45; }
+  button { width: 100%; font: inherit; font-weight: 700; cursor: pointer; border-radius: 8px; border: 1px solid #a8831d; background: #d4a72c; color: #0b1f3a; padding: 9px 12px; }
+  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .links a { text-align: center; text-decoration: none; font-weight: 700; font-size: 12px; padding: 7px 4px; border: 1px solid #0b1f3a; border-radius: 8px; color: #0b1f3a; }
+  .fine { color: #68707c; font-size: 11px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header><h1>LoadBoard Sentinel</h1></header>
+<main>
+  <p>Compare what a carrier claims against their FMCSA record and get a red, amber or green verdict with the reasons spelled out. Everything runs locally on your machine.</p>
+  <p>On Gmail, look for the <strong>Vet with LoadBoard Sentinel</strong> badge next to a USDOT or MC number. It fills the panel for you.</p>
+  <button id="open-panel" type="button">Open the vetting panel</button>
+  <div class="links">
+    <a href="https://safer.fmcsa.dot.gov/companysnap.aspx" target="_blank" rel="noopener">SAFER snapshot</a>
+    <a href="https://li-public.fmcsa.dot.gov/LIVIEW/pkg_menu.prc_menu" target="_blank" rel="noopener">L&amp;I</a>
+  </div>
+  <p class="fine">No backend, no account, no tracking. FMCSA data is entered by you, straight from SAFER or L&amp;I.</p>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

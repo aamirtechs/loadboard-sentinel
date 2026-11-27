@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoadBoard Sentinel - AamirTechs</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #eef0ee; color: #1c2733; }
+  header { background: #0b1f3a; color: #fff; padding: 22px 16px; border-bottom: 4px solid #d4a72c; }
+  header .wrap { max-width: 860px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 24px; }
+  header p { margin: 6px 0 0; color: #c9d4e4; font-size: 14px; max-width: 640px; }
+  main { max-width: 860px; margin: 18px auto 30px; padding: 0 14px; }
+  .card { background: #fff; border: 1px solid #ddd9cf; border-radius: 12px; padding: 18px; box-shadow: 0 1px 3px rgba(11,31,58,.08); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 700; font-size: 13px; margin-bottom: 5px; color: #0b1f3a; }
+  label .hint { font-weight: 400; color: #68707c; font-size: 12px; }
+  textarea { width: 100%; min-height: 240px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; padding: 9px; border: 1px solid #c9c6bc; border-radius: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  button { font: inherit; font-weight: 700; cursor: pointer; border-radius: 8px; border: 1px solid #0b1f3a; padding: 9px 14px; background: #fff; color: #0b1f3a; }
+  button.gold { background: #d4a72c; border-color: #a8831d; }
+  #result { display: none; margin-top: 16px; }
+  .banner { border-radius: 10px; padding: 11px 13px; color: #fff; font-weight: 700; }
+  .banner small { display: block; font-weight: 400; margin-top: 2px; }
+  .banner.RED { background: #b42318; }
+  .banner.AMBER { background: #b54708; }
+  .banner.GREEN { background: #067647; }
+  ul.findings { list-style: none; margin: 12px 0 0; padding: 0; }
+  ul.findings li { border: 1px solid #e2e0d8; border-left: 5px solid #b54708; border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; font-size: 13.5px; }
+  ul.findings li.fail { border-left-color: #b42318; }
+  ul.findings li .sev { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #68707c; display: block; }
+  footer { max-width: 860px; margin: 0 auto 26px; padding: 0 14px; font-size: 12px; color: #68707c; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>LoadBoard Sentinel</h1>
+    <p>Carrier vetting in the browser. Paste what a carrier claims on the left and what their FMCSA record says on the right, one field per line as key=value, and get a red, amber or green verdict with the reasons. The same rule engine powers the Chrome extension.</p>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <div class="cols">
+      <div>
+        <label for="claimed">Carrier claim <span class="hint">from the posting, email or call</span></label>
+        <textarea id="claimed" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <label for="record">FMCSA record <span class="hint">copied from SAFER or L&amp;I</span></label>
+        <textarea id="record" spellcheck="false"></textarea>
+      </div>
+    </div>
+    <div class="row">
+      <button class="gold" id="run" type="button">Run check</button>
+      <button id="sample-clean" type="button">Load clean carrier</button>
+      <button id="sample-fraud" type="button">Load fraud pattern</button>
+      <button id="download" type="button">Download evidence CSV</button>
+    </div>
+    <div id="result">
+      <div class="banner" id="banner"></div>
+      <ul class="findings" id="findings"></ul>
+    </div>
+  </div>
+</main>
+<footer>LoadBoard Sentinel - AamirTechs. Runs entirely in your browser: no server, no tracking, nothing you paste leaves this page.</footer>
+
+<script src="src/rules.js"></script>
+<script>
+"use strict";
+
+var SAMPLE_CLEAN_CLAIMED = "legalName=Prairie Line Trucking Inc\ndbaName=Prairie Line Trucking\nusdot=1234567\nmcNumber=765432\nemail=dispatch@prairieline.com\nphone=+1 (555) 010-2030\nstate=KS\n";
+var SAMPLE_CLEAN_RECORD = "legalName=Prairie Line Trucking Inc\ndbaName=Prairie Line Trucking\nusdot=1234567\nmcNumber=765432\nemail=safety@prairieline.com\nphone=5550102030\nstate=KS\nauthorityStatus=authorized\nauthorityAgeDays=1400\ninsuranceBipd=1000000\ninsuranceExpiryDays=210\ncontactChangedDays=400\n";
+var SAMPLE_FRAUD_CLAIMED = "legalName=Fast Haul Logistics LLC\nusdot=3987654\nmcNumber=1122334\nemail=fasthaul@gmail.com\nphone=555-111-2222\nstate=TX\n";
+var SAMPLE_FRAUD_RECORD = "legalName=Fast Haul Logistics LLC\nusdot=3987654\nmcNumber=1122334\nemail=dispatch@fasthaullogistics.com\nphone=555-999-8888\nstate=OK\nauthorityStatus=authorized\nauthorityAgeDays=45\ninsuranceBipd=100000\ninsuranceExpiryDays=10\ncontactChangedDays=5\n";
+
+function parseKeyValues(text) {
+  var out = {};
+  String(text || "").split(/\r?\n/).forEach(function (line) {
+    var trimmed = line.trim();
+    if (!trimmed || trimmed.charAt(0) === "#") return;
+    var eq = trimmed.indexOf("=");
+    if (eq < 1) return;
+    var key = trimmed.slice(0, eq).trim();
+    var value = trimmed.slice(eq + 1).trim();
+    if (value === "") return;
+    if (window.LoadBoardSentinel.NUMERIC_FIELDS[key]) {
+      var n = Number(value);
+      out[key] = isNaN(n) ? value : n;
+    } else {
+      out[key] = value;
+    }
+  });
+  return out;
+}
+
+if (typeof document !== "undefined" && document.getElementById) {
+  var claimedEl = document.getElementById("claimed");
+  var recordEl = document.getElementById("record");
+  var lastResult = null;
+  var lastClaimed = null;
+  var lastRecord = null;
+
+  function loadSamples(claimedText, recordText) {
+    claimedEl.value = claimedText;
+    recordEl.value = recordText;
+    run();
+  }
+
+  function run() {
+    lastClaimed = parseKeyValues(claimedEl.value);
+    lastRecord = parseKeyValues(recordEl.value);
+    lastResult = window.LoadBoardSentinel.evaluate(lastClaimed, lastRecord);
+    var box = document.getElementById("result");
+    var banner = document.getElementById("banner");
+    var list = document.getElementById("findings");
+    box.style.display = "block";
+    banner.className = "banner " + lastResult.verdict;
+    banner.textContent = "Verdict: " + lastResult.verdict;
+    var small = document.createElement("small");
+    small.textContent = lastResult.summary;
+    banner.appendChild(small);
+    list.innerHTML = "";
+    lastResult.findings.forEach(function (finding) {
+      var li = document.createElement("li");
+      if (finding.severity === "fail") li.className = "fail";
+      var sev = document.createElement("span");
+      sev.className = "sev";
+      sev.textContent = finding.severity + " · " + finding.rule;
+      li.appendChild(sev);
+      li.appendChild(document.createTextNode(finding.message));
+      list.appendChild(li);
+    });
+    if (lastResult.findings.length === 0) {
+      var li = document.createElement("li");
+      li.style.borderLeftColor = "#067647";
+      li.textContent = "No findings. Every checked field lines up.";
+      list.appendChild(li);
+    }
+  }
+
+  document.getElementById("run").addEventListener("click", run);
+  document.getElementById("sample-clean").addEventListener("click", function () {
+    loadSamples(SAMPLE_CLEAN_CLAIMED, SAMPLE_CLEAN_RECORD);
+  });
+  document.getElementById("sample-fraud").addEventListener("click", function () {
+    loadSamples(SAMPLE_FRAUD_CLAIMED, SAMPLE_FRAUD_RECORD);
+  });
+  document.getElementById("download").addEventListener("click", function () {
+    if (!lastResult) run();
+    var csv = window.LoadBoardSentinel.toCsv(lastClaimed, lastRecord, lastResult);
+    var blob = new Blob([csv], { type: "text/csv" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "loadboard-sentinel-vetting.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  });
+
+  loadSamples(SAMPLE_CLEAN_CLAIMED, SAMPLE_CLEAN_RECORD);
+}
+</script>
+</body>
+</html>
